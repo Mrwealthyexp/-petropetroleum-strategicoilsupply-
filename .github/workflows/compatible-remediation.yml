@@ -1,0 +1,40 @@
+name: Compatible dependency remediation
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/compatible-remediation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  propose:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve compatible updates only
+        run: |
+          npm install --package-lock-only --ignore-scripts --registry=https://registry.npmjs.org
+          npm audit fix --package-lock-only --ignore-scripts --registry=https://registry.npmjs.org || true
+          npm audit --json --registry=https://registry.npmjs.org > "$RUNNER_TEMP/security-audit.json" || true
+          node -e "const a=require(process.env.RUNNER_TEMP+'/security-audit.json');if(!a.metadata?.vulnerabilities)process.exit(1);console.log('REMEDIATION_COUNTS',JSON.stringify(a.metadata.vulnerabilities));for(const [k,v] of Object.entries(a.vulnerabilities||{}))if(['high','critical'].includes(v.severity))console.log('REMAINING',k,v.severity,JSON.stringify(v.fixAvailable))"
+      - name: Validate lockfile before review artifact
+        run: |
+          node -e "const p=require('./package-lock.json');for(const v of Object.values(p.packages||{})){if(v.resolved&&!v.resolved.startsWith('https://registry.npmjs.org/'))throw Error('Noncanonical package source requires manual review');if(v.resolved&&(/[?#]/.test(v.resolved)||!v.integrity))throw Error('Unexpected registry URL or missing integrity')}console.log('Lockfile sources validated')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compatible-lockfile-review
+          path: package-lock.json
+          retention-days: 3
+          if-no-files-found: error
+      - run: npm ci --ignore-scripts --registry=https://registry.npmjs.org
+      - run: npm run build
