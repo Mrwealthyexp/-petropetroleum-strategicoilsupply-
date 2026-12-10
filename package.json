@@ -22,7 +22,8 @@
     "date-fns": "^3.0.0",
     "recharts": "^2.10.0",
     "clsx": "^2.0.0",
-    "tailwind-merge": "^2.0.0"
+    "tailwind-merge": "^2.0.0",
+    "axios": "^1.13.5"
   },
   "devDependencies": {
     "typescript": "^5.0.0",
