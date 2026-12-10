@@ -1,0 +1,46 @@
+name: Operational review
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check tracked environment files
+        run: |
+          python3 - <<'PY'
+          import subprocess, pathlib
+          paths=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+          bad=[p for p in paths if (pathlib.PurePosixPath(p).name=='.env' or pathlib.PurePosixPath(p).name.startswith('.env.')) and not p.endswith(('.example','.sample','.template'))]
+          if bad:
+              print('Tracked non-example environment files:', len(bad))
+              raise SystemExit(1)
+          print('No tracked non-example environment files')
+          PY
+      - run: npm install --ignore-scripts --registry=https://registry.npmjs.org
+      - run: npm run build
+      - name: Local HTTP smoke test
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 4173 > "$RUNNER_TEMP/review-server.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent --show-error http://127.0.0.1:4173/ -o "$RUNNER_TEMP/review.html"; then break; fi
+            sleep 1
+          done
+          node -e "const s=require('fs').readFileSync(process.env.RUNNER_TEMP+'/review.html','utf8'); if(!/<html[ >]/i.test(s)||!/<script[ >]/i.test(s)) throw Error('Expected application HTML and scripts'); console.log('HTTP smoke test passed')"
+      - name: Dependency vulnerability audit
+        if: always()
+        run: |
+          npm audit --json --registry=https://registry.npmjs.org > "$RUNNER_TEMP/npm-audit.json" || true
+          node -e "const a=JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP+'/npm-audit.json','utf8'));if(!a.metadata?.vulnerabilities)throw Error('Audit unavailable');console.log(JSON.stringify(a.metadata.vulnerabilities));for(const [name,v] of Object.entries(a.vulnerabilities||{}))if(['high','critical'].includes(v.severity))console.log(name,v.severity);if(a.metadata.vulnerabilities.high+a.metadata.vulnerabilities.critical>0)process.exit(1)"
