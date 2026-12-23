@@ -21,7 +21,7 @@ export default function DashboardPage() {
           <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400">
             Oil Market Dashboard
           </h1>
-          <p className="text-gray-400 mt-2">Real-time market data and analysis</p>
+          <p className="text-gray-400 mt-2">Illustrative sample metrics — not current market data</p>
         </header>
 
         <Suspense fallback={<DashboardLoading />}>
