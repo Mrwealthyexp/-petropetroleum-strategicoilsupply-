@@ -1,13 +1,15 @@
 [build]
   command = "npm run build"
-  functions = "netlify/functions"
   publish = ".next"
 
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/:splat"
-  status = 200
+[build.environment]
+  NODE_VERSION = "22"
 
-[[edge_functions]]
-  path = "/api/*"
-  function = "edge-functions"
+# Netlify's Next.js runtime handles framework routes. No custom API or Edge
+# Function directories exist in this repository.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Robots-Tag = "noindex, nofollow"

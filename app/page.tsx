@@ -16,13 +16,13 @@ export default function Home() {
         </div>
 
         <p className="text-gray-400 max-w-2xl mx-auto text-lg">
-          Real-time market analysis, global supply chain monitoring, and geopolitical risk assessment powered by AI
+          Preview market analysis, global supply chain monitoring, and geopolitical risk assessment concepts
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 py-8">
           <div className="bg-slate-900/50 border border-blue-500/30 rounded-lg p-6 hover:border-blue-500/80 transition">
             <h3 className="text-lg font-semibold mb-2">📊 Dashboard</h3>
-            <p className="text-gray-400 text-sm">Live price tickers and market insights</p>
+            <p className="text-gray-400 text-sm">Illustrative price tickers and market insights</p>
           </div>
           <div className="bg-slate-900/50 border border-cyan-500/30 rounded-lg p-6 hover:border-cyan-500/80 transition">
             <h3 className="text-lg font-semibold mb-2">🌍 Global Globe</h3>
